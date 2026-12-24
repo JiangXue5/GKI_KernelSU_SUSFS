@@ -26,15 +26,16 @@ if env("PAGE_SIZE","4k")=="16k": feats.append("16 KB page size (ARM64)")
 lines=[]
 lines.append("# Wild Kernels for GKI2 Devices")
 lines.append("")
-# 6.18 is the newest LTS GKI branch and the least exercised: its SUSFS support
-# is a 6.12->6.18 port rather than an upstream branch, DroidSpaces ships without
-# SysV IPC there, and nothing has been verified on a device. Say so in the notes
-# whenever a 6.18 build is part of the release, rather than letting an artifact
-# that only passed CI read like the long-established families.
+# 6.18 is the newest LTS GKI branch and the least exercised: boot-verified on
+# the Nothing Phone (2a) (A142) with its stock ROM, its SUSFS support is a
+# 6.12->6.18 port rather than an upstream branch, DroidSpaces ships without
+# SysV IPC there, and root/SUSFS behaviour is not broadly verified. Say so in
+# the notes whenever a 6.18 build is part of the release, rather than letting
+# an artifact that only passed CI read like the long-established families.
 _kbv = env("KERNEL_BUILD_VERSION", "All")
 if _kbv == "All" or "6.18" in _kbv:
     lines.append("> [!WARNING]")
-    lines.append("> **android17-6.18 is experimental and needs testing.** It builds and holds the stock ABI (9,829 symbols compared, 0 differ), but it is the newest GKI branch we ship and the least exercised: SUSFS there is a 6.12 to 6.18 port rather than an upstream branch, DroidSpaces runs without SysV IPC, and no on-device boot, root or SUSFS behaviour has been verified. Back up your boot image before flashing and report what breaks: https://github.com/WildKernels/GKI_KernelSU_SUSFS/issues")
+    lines.append("> **android17-6.18 is experimental and needs testing.** It builds and holds the stock ABI (9,829 symbols compared, 0 differ) and has been boot-verified on the Nothing Phone (2a) (A142) with its stock ROM, but it is the newest GKI branch we ship and the least exercised: SUSFS there is a 6.12 to 6.18 port rather than an upstream branch, DroidSpaces runs without SysV IPC, and root/SUSFS behaviour is not broadly verified; other devices need their own stock module signing certificate. Back up your boot image before flashing and report what breaks: https://github.com/WildKernels/GKI_KernelSU_SUSFS/issues")
     lines.append("")
 lines.append("## Root")
 lines.append("")
@@ -59,6 +60,10 @@ if env("USE_SUSFS","true")=="true":
 else:
     _next_url="https://github.com/KernelSU-Next/KernelSU-Next/commit/"
 _root_urls={"next":_next_url,"kernelsu":"https://github.com/tiann/KernelSU/commit/","bakasu":"https://github.com/Baka-SU/BakaSU/commit/","sukisu-nova":"https://github.com/SukiSU-Nova/SukiSU-Nova/commit/","finasu":"https://github.com/LyraVoid/FinaSU/commit/","kowsu":"https://github.com/KOWX712/KernelSU/commit/"}
+# Original manager projects, used to link names in the notes.
+_repo_urls={"next":"https://github.com/KernelSU-Next/KernelSU-Next","kernelsu":"https://github.com/tiann/KernelSU","bakasu":"https://github.com/Baka-SU/BakaSU","sukisu-nova":"https://github.com/SukiSU-Nova/SukiSU-Nova","finasu":"https://github.com/LyraVoid/FinaSU","kowsu":"https://github.com/KOWX712/KernelSU"}
+def _flink(key,label):
+    return f"[{label}]({_repo_urls[key]})" if key in _repo_urls else label
 _root_commits={"next":_rmatrix.get("next","") or kernelsu_commit,"kernelsu":_rmatrix.get("kernelsu","") or ksu_commit,"bakasu":_rmatrix.get("bakasu","") or bakasu_commit,"sukisu-nova":_rmatrix.get("sukisu-nova","") or sukisu_nova_commit,"finasu":_rmatrix.get("finasu","") or finasu_commit,"kowsu":_rmatrix.get("kowsu","") or kowsu_commit}
 _flavors0=[m.get("flavor","") for m in parse_managers(env("MANAGER_LIST","")) if m.get("flavor","")]
 if not _flavors0:
@@ -132,7 +137,8 @@ for _fl0 in _flavors0:
     # unresolved workflow output, so reusing it here made a missing version look
     # like a broken pipeline and failed the release (#43959326934).
     _vcell = _v if _v else "\u2014"
-    _rc.append("| %s | %s | %s |" % (_labels0.get(_fl0,_fl0), _vcell, _commit))
+    _lbl0=_labels0.get(_fl0,_fl0)
+    _rc.append("| %s | %s | %s |" % (_flink(_fl0,_lbl0), _vcell, _commit))
 if _rc:
     lines.append("| Root | Version | Commit |")
     lines.append("|---|---|---|")
@@ -201,7 +207,7 @@ def susfs_version_of(sha):
     _susfs_ver_cache[sha] = ver
     return ver
 
-lines.append("| SUSFS branch |" + "".join(f" {_labels.get(_fl,_fl)} |" for _fl in _flavors))
+lines.append("| SUSFS branch |" + "".join(f" {_flink(_fl,_labels.get(_fl,_fl))} |" for _fl in _flavors))
 lines.append("|---" * (len(_flavors) + 1) + "|")
 for v in variants:
     _row=f"| gki-{v} |"
@@ -219,34 +225,6 @@ for v in variants:
         _row+=f" {sha_s} |"
     lines.append(_row)
 lines.append("")
-lines.append("")
-# --- build availability -----------------------------------------------------
-# Config rows carry "disabled": true when the same kernel version is also built
-# from another month (temporary trim). Say so in the notes so a missing month
-# does not look like a failed build, and give people a way to ask for it back.
-_disabled={}
-try:
-    import glob as _glob
-    _root=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    for _p in sorted(_glob.glob(os.path.join(_root,".github","config","*.json")) or _glob.glob(".github/config/*.json")):
-        try: _cfg=json.load(open(_p))
-        except Exception: continue
-        _rows=sorted(e.get("date","") for e in _cfg.get("include",[]) if e.get("disabled") is True)
-        if _rows: _disabled[_cfg.get("version","")]=_rows
-except Exception:
-    _disabled={}
-lines.append("## Build availability")
-lines.append("")
-if _disabled:
-    _total=sum(len(v) for v in _disabled.values())
-    lines.append(f"**{_total} matrix rows are currently switched off.** Each of them duplicates a kernel version that is also built from another month, so the version ships once — from the newest month whose upstream branch still exists — instead of once per month:")
-    lines.append("")
-    for _fam in sorted(_disabled):
-        lines.append(f"- `{_fam}`: {', '.join(_disabled[_fam])}")
-    lines.append("")
-    lines.append("The list lives in `.github/config/*.json` as `\"disabled\": true`, so it is easy to restore. **If you need one of these month snapshots, open an issue and it will be re-enabled:** https://github.com/WildKernels/GKI_KernelSU_SUSFS/issues")
-else:
-    lines.append("Every configured matrix row is built in this release.")
 lines.append("")
 output="\n".join(lines)+"\n"
 print(output,end="")

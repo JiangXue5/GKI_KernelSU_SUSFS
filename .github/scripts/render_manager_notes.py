@@ -26,19 +26,30 @@ lines.append("# Managers — Release Notes Preview")
 lines.append("")
 lines.append("## Features")
 lines.append("")
+_MGR_URLS = {
+    "KernelSU-Next": "https://github.com/KernelSU-Next/KernelSU-Next",
+    "KernelSU": "https://github.com/tiann/KernelSU",
+    "BakaSU": "https://github.com/Baka-SU/BakaSU",
+    "SukiSU Nova": "https://github.com/SukiSU-Nova/SukiSU-Nova",
+    "FinaSU": "https://github.com/LyraVoid/FinaSU",
+    "KowSU": "https://github.com/KOWX712/KernelSU",
+    "KernelSU-Next-SUSFS": "https://github.com/pershoot/KernelSU-Next",
+}
+def _mlink(name):
+    return f"[{name}]({_MGR_URLS[name]})" if name in _MGR_URLS else name
 if root == "All":
-    lines.append("- All manager flavors (KernelSU-Next, KernelSU, BakaSU, SukiSU Nova, FinaSU, KernelSU-Next-SUSFS)")
+    lines.append("- All manager flavors (" + ", ".join(_mlink(n) for n in ("KernelSU-Next", "KernelSU", "BakaSU", "SukiSU Nova", "FinaSU", "KernelSU-Next-SUSFS")) + ")")
 else:
-    lines.append(f"- {root}")
+    lines.append(f"- {_mlink(root)}")
 lines.append(f"- {'Built from source' if src else 'Fetched prebuilt (upstream CI)'}")
 lines.append("")
 lines.append("## Commits")
 lines.append("")
 for k, v in commits.items():
     if len(v) == 40:
-        lines.append(f"- **{k}:** `{v[:12]}` `{v}`")
+        lines.append(f"- **{_mlink(k)}:** `{v[:12]}` `{v}`")
     else:
-        lines.append(f"- **{k}:** `{v}`")
+        lines.append(f"- **{_mlink(k)}:** `{v}`")
 output = "\n".join(lines) + "\n"
 print(output, end="")
 # Same as the kernel notes: the summary is the reviewer-facing copy.

@@ -311,14 +311,6 @@ jobs:
           python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
             "${{ github.workspace }}/.github/fragments/single-manager-for-bakasu-multi-manager-off.fragment" \
             --dest wild_defconfig.fragment --label single-manager-for-bakasu-multi-manager-off
-      - name: Enable KernelSU toolkit support for BakaSU
-        if: inputs.root_flavor == 'bakasu'
-        shell: bash
-        working-directory: ${{ github.workspace }}/kernel/common
-        run: |
-          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
-            "${{ github.workspace }}/.github/fragments/enable-kernelsu-toolkit-support-for-bakasu.fragment" \
-            --dest wild_defconfig.fragment --label enable-kernelsu-toolkit-support-for-bakasu
       - name: Single manager for SukiSU Nova (trim cert table)
         if: inputs.root_flavor == 'sukisu-nova'
         uses: ./.github/actions/single-manager-for-sukisu-nova-trim-cert-table
@@ -377,7 +369,7 @@ jobs:
       - name: USB Arsenal Patches
         # USB gadget functions (mass storage, HID, NCM) plus the kernel-patches
         # folder that makes a second gadget instance and CD-ROM/DVD emulation work.
-        # 6.1 has no patch set of its own upstream, so it takes the 5.15 one.
+        # Each kernel line reads its own upstream kernel-patches/<version> set.
         if: contains(inputs.feature_set, 'USBA') || inputs.feature_set == 'All'
         id: usba
         uses: ./.github/actions/usb-arsenal
